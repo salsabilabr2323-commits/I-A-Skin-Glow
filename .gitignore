@@ -26,3 +26,4 @@ Thumbs.db
 # Ignore backup files
 /backup/
 /app/Http/Controllers/CheckoutController_backup.php
+/app/Http/Controllers/OrderController_backup.php
