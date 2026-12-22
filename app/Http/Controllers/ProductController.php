@@ -15,7 +15,7 @@ class ProductController extends Controller
         // BANNER AKTIF UNTUK BERANDA
         $banners = $this->activeBanners();
 
-        // BERANDA HANYA MENAMPILKAN 6 PRODUK PILIHAN
+        // BERANDA MENAMPILKAN PRODUK PILIHAN
         $products = Product::with(['category', 'discount'])
             ->where('is_active', true)
             ->where('stock', '>', 0)
@@ -53,9 +53,11 @@ class ProductController extends Controller
             ->withQueryString();
 
         $banners = collect();
+
         $categories = Category::where('is_active', true)
             ->orderBy('name')
             ->get();
+
         $cartDiscounts = collect();
 
         $isShop = true;
@@ -78,6 +80,52 @@ class ProductController extends Controller
 
         return view('products.show', compact('product'));
     }
+
+    // ========================================
+    // RESTFUL API PRODUK
+    // ========================================
+
+    // API: MENAMPILKAN DAFTAR PRODUK
+    public function apiIndex()
+    {
+        $products = Product::with(['category', 'discount'])
+            ->where('is_active', true)
+            ->where('stock', '>', 0)
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data produk berhasil diambil',
+            'data' => $products
+        ], 200);
+    }
+
+    // API: MENAMPILKAN DETAIL PRODUK
+    public function apiShow($id)
+    {
+        $product = Product::with(['category', 'discount'])
+            ->where('is_active', true)
+            ->where('stock', '>', 0)
+            ->find($id);
+
+        if (!$product) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Produk tidak ditemukan'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Detail produk berhasil diambil',
+            'data' => $product
+        ], 200);
+    }
+
+    // ========================================
+    // HELPER BANNER DAN DISKON
+    // ========================================
 
     private function activeBanners()
     {
