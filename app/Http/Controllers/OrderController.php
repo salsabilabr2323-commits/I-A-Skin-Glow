@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\OrderStockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Services\OrderStockService;
 
 class OrderController extends Controller
 {
@@ -49,7 +49,7 @@ class OrderController extends Controller
                     $q->where('status', 'cancelled')
                         ->orWhereIn('payment_status', [
                             'failed',
-                            'expired'
+                            'expired',
                         ]);
                 });
             })
@@ -60,18 +60,125 @@ class OrderController extends Controller
         return view('orders.index', compact('orders', 'tab'));
     }
 
-
-    public function cancel(Order $order, OrderStockService $stockService)
-    {
+    public function cancel(
+        Order $order,
+        OrderStockService $stockService
+    ) {
+        // Pastikan pesanan milik pelanggan yang sedang login.
         abort_unless($order->user_id === Auth::id(), 404);
 
-        try {
-            DB::transaction(function () use ($order, $stockService) {
+        // Periksa kondisi lokal sebelum menghubungi Midtrans.
+        if (
+            $order->payment_status !== 'pending' ||
+            $order->status !== 'pending'
+        ) {
+            return back()->with(
+                'error',
+                'Pesanan tidak dapat dibatalkan karena statusnya sudah berubah.'
+            );
+        }
 
+        try {
+            $serverKey = config('services.midtrans.server_key');
+
+            if (empty($serverKey)) {
+                throw new \RuntimeException(
+                    'Konfigurasi Midtrans belum tersedia.'
+                );
+            }
+
+            // Konfigurasi Midtrans.
+            \Midtrans\Config::$serverKey = $serverKey;
+
+            \Midtrans\Config::$isProduction =
+                (bool) config('services.midtrans.is_production');
+
+            \Midtrans\Config::$isSanitized =
+                (bool) config('services.midtrans.is_sanitized');
+
+            \Midtrans\Config::$is3ds =
+                (bool) config('services.midtrans.is_3ds');
+
+            // Periksa status transaksi langsung ke Midtrans.
+            $transaction = \Midtrans\Transaction::status(
+                $order->order_number
+            );
+
+            $transactionStatus = data_get(
+                $transaction,
+                'transaction_status'
+            );
+
+            $fraudStatus = data_get(
+                $transaction,
+                'fraud_status'
+            );
+
+            // Tolak jika pembayaran sudah berhasil.
+            if (
+                $transactionStatus === 'settlement' ||
+                (
+                    $transactionStatus === 'capture' &&
+                    $fraudStatus === 'accept'
+                )
+            ) {
+                return back()->with(
+                    'error',
+                    'Pembayaran sudah berhasil. Pesanan tidak dapat dibatalkan.'
+                );
+            }
+
+            // Jika masih pending, minta Midtrans membatalkan transaksi.
+            if ($transactionStatus === 'pending') {
+                \Midtrans\Transaction::cancel(
+                    $order->order_number
+                );
+
+                // Verifikasi ulang setelah meminta pembatalan.
+                $transaction = \Midtrans\Transaction::status(
+                    $order->order_number
+                );
+
+                $transactionStatus = data_get(
+                    $transaction,
+                    'transaction_status'
+                );
+            }
+
+            // Hanya status final berikut yang boleh dilanjutkan.
+            if (
+                !in_array(
+                    $transactionStatus,
+                    ['cancel', 'expire', 'deny'],
+                    true
+                )
+            ) {
+                return back()->with(
+                    'error',
+                    'Pembatalan belum dapat dipastikan oleh Midtrans. Pesanan tidak diubah dan stok tidak dikembalikan.'
+                );
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with(
+                'error',
+                'Gagal memverifikasi transaksi ke Midtrans. Pembatalan tidak dilakukan. Silakan coba kembali.'
+            );
+        }
+
+        // Simpan pembatalan dan kembalikan stok secara atomik.
+        try {
+            DB::transaction(function () use (
+                $order,
+                $stockService,
+                $transactionStatus
+            ) {
                 $lockedOrder = Order::whereKey($order->id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                // Periksa ulang status untuk mencegah perubahan bersamaan.
                 if (
                     $lockedOrder->payment_status !== 'pending' ||
                     $lockedOrder->status !== 'pending'
@@ -81,75 +188,16 @@ class OrderController extends Controller
                     );
                 }
 
-                // Konfigurasi Midtrans.
-                \Midtrans\Config::$serverKey =
-                    config('services.midtrans.server_key');
-
-                \Midtrans\Config::$isProduction =
-                    (bool) config('services.midtrans.is_production');
-
-                \Midtrans\Config::$isSanitized =
-                    (bool) config('services.midtrans.is_sanitized');
-
-                \Midtrans\Config::$is3ds =
-                    (bool) config('services.midtrans.is_3ds');
-
-                try {
-                    $transaction = \Midtrans\Transaction::status(
-                        $lockedOrder->order_number
-                    );
-
-                    $transactionStatus =
-                        $transaction->transaction_status ?? null;
-
-                    if (
-                        $transactionStatus === 'settlement' ||
-                        (
-                            $transactionStatus === 'capture' &&
-                            ($transaction->fraud_status ?? null) === 'accept'
-                        )
-                    ) {
-                        throw new \RuntimeException(
-                            'Pembayaran sudah berhasil. Pesanan tidak dapat dibatalkan.'
-                        );
-                    }
-
-                    if ($transactionStatus === 'pending') {
-                        \Midtrans\Transaction::cancel(
-                            $lockedOrder->order_number
-                        );
-                    } elseif (!in_array($transactionStatus, [
-                        'cancel',
-                        'expire',
-                        'deny',
-                        'failure',
-                    ], true)) {
-                        throw new \RuntimeException(
-                            'Status transaksi Midtrans tidak memungkinkan pembatalan.'
-                        );
-                    }
-                } catch (\Exception $e) {
-                    if (
-                        $e instanceof \RuntimeException ||
-                        $e->getCode() !== 404
-                    ) {
-                        throw $e;
-                    }
-
-                    // 404 tidak otomatis dianggap aman.
-                    // Hanya boleh lanjut jika belum ada payment reference.
-                    if ($lockedOrder->payment_reference !== null) {
-                        throw new \RuntimeException(
-                            'Status transaksi tidak dapat diverifikasi. Pembatalan ditolak.'
-                        );
-                    }
-                }
-
-                // Pengembalian stok menggunakan layanan bersama.
+                // Kembalikan stok hanya satu kali.
                 $stockService->restore($lockedOrder);
 
                 $lockedOrder->status = 'cancelled';
-                $lockedOrder->payment_status = 'failed';
+
+                $lockedOrder->payment_status =
+                    $transactionStatus === 'expire'
+                        ? 'expired'
+                        : 'failed';
+
                 $lockedOrder->cancellation_reason =
                     'Dibatalkan oleh pelanggan.';
 
@@ -159,18 +207,16 @@ class OrderController extends Controller
             return redirect()
                 ->route('orders.index', ['tab' => 'dibatalkan'])
                 ->with('success', 'Pesanan berhasil dibatalkan.');
+
         } catch (\Throwable $e) {
             report($e);
 
-            $message = $e->getMessage();
-
-            if (in_array($message, [
-                'Pesanan tidak dapat dibatalkan karena statusnya sudah berubah.',
-                'Pembayaran sudah berhasil. Pesanan tidak dapat dibatalkan.',
-                'Status transaksi tidak dapat diverifikasi. Pembatalan ditolak.',
-                'Status transaksi Midtrans tidak memungkinkan pembatalan.',
-            ], true)) {
-                return back()->with('error', $message);
+            if (
+                $e instanceof \RuntimeException &&
+                $e->getMessage() ===
+                'Pesanan tidak dapat dibatalkan karena statusnya sudah berubah.'
+            ) {
+                return back()->with('error', $e->getMessage());
             }
 
             return back()->with(
