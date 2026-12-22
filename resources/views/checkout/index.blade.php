@@ -1,143 +1,189 @@
-
 @extends('layouts.app')
 
-@section('title', 'Checkout - Lumière Skincare')
+@section('title', 'Checkout - I & A Skin Glow')
 
 @section('content')
 
-<section class="max-w-6xl mx-auto px-6 py-12">
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-12 pb-28 md:pb-12">
 
-    <h1 class="text-3xl font-semibold text-[#493735] mb-2">
-        Checkout
-    </h1>
+    <div class="mb-6 sm:mb-8">
+        <p class="text-xs sm:text-sm uppercase tracking-widest text-[#b77e80] mb-2">
+            Secure Checkout
+        </p>
 
-    <p class="text-gray-500 text-sm mb-8">
-        Lengkapi informasi berikut untuk menyelesaikan pesanan.
-    </p>
+        <h1 class="text-2xl sm:text-3xl font-semibold text-[#493735] mb-2">
+            Checkout
+        </h1>
+
+        <p class="text-gray-500 text-sm">
+            Lengkapi informasi berikut untuk menyelesaikan pesanan.
+        </p>
+    </div>
+
+    {{-- PESAN ERROR --}}
+    @if(session('error'))
+        <div class="bg-red-50 text-red-600 p-3 sm:p-4 rounded-xl mb-5 sm:mb-6 text-sm">
+            {{ session('error') }}
+        </div>
+    @endif
 
     @if ($errors->any())
-        <div class="bg-red-50 text-red-600 p-4 rounded-xl mb-6">
+        <div class="bg-red-50 text-red-600 p-3 sm:p-4 rounded-xl mb-5 sm:mb-6 text-sm">
             @foreach ($errors->all() as $error)
                 <p>{{ $error }}</p>
             @endforeach
         </div>
     @endif
 
-    <div class="grid md:grid-cols-2 gap-10">
+    <div class="grid md:grid-cols-2 gap-5 sm:gap-10 items-start">
 
         {{-- FORM DATA PEMBELI --}}
-        <div class="bg-white border border-[#f1e6e2] rounded-2xl p-6">
-
-            <h2 class="text-xl font-semibold text-[#493735] mb-6">
+        <div class="bg-white border border-[#f1e6e2] rounded-2xl p-4 sm:p-6">
+            <h2 class="text-lg sm:text-xl font-semibold text-[#493735] mb-5 sm:mb-6">
                 Informasi Pembeli
             </h2>
 
             <form action="{{ route('checkout.store') }}" method="POST">
                 @csrf
 
-                <div class="mb-5">
-                    <label class="block text-sm font-medium mb-2">
+                <div class="mb-4 sm:mb-5">
+                    <label class="block text-sm font-medium mb-2 text-[#493735]">
                         Nama Lengkap
                     </label>
+
                     <input
                         type="text"
                         name="customer_name"
-                        value="{{ old('customer_name') }}"
+                        value="{{ old('customer_name', auth()->user()->name) }}"
                         required
-                        class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#b77e80]"
-                        placeholder="Masukkan nama lengkap"
-                    >
+                        class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-[#b77e80] focus:ring-2 focus:ring-[#b77e80]/20"
+                        placeholder="Masukkan nama lengkap">
                 </div>
 
-                <div class="mb-5">
-                    <label class="block text-sm font-medium mb-2">
+                <div class="mb-4 sm:mb-5">
+                    <label class="block text-sm font-medium mb-2 text-[#493735]">
                         Nomor HP / WhatsApp
                     </label>
+
                     <input
                         type="text"
                         name="phone"
                         value="{{ old('phone') }}"
                         required
-                        class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#b77e80]"
-                        placeholder="08xxxxxxxxxx"
-                    >
+                        class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-[#b77e80] focus:ring-2 focus:ring-[#b77e80]/20"
+                        placeholder="08xxxxxxxxxx">
                 </div>
 
-                <div class="mb-6">
-                    <label class="block text-sm font-medium mb-2">
+                <div class="mb-5 sm:mb-6">
+                    <label class="block text-sm font-medium mb-2 text-[#493735]">
                         Alamat Lengkap
                     </label>
+
                     <textarea
                         name="address"
                         rows="4"
                         required
-                        class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#b77e80]"
-                        placeholder="Masukkan alamat pengiriman"
-                    >{{ old('address') }}</textarea>
+                        class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-[#b77e80] focus:ring-2 focus:ring-[#b77e80]/20 resize-y"
+                        placeholder="Masukkan alamat pengiriman">{{ old('address') }}</textarea>
                 </div>
 
                 <button
                     type="submit"
-                    class="w-full bg-[#b77e80] hover:bg-[#a86f75] text-white py-4 rounded-full font-semibold transition"
-                >
+                    class="w-full bg-[#b77e80] hover:bg-[#a86f75] text-white py-3.5 sm:py-4 rounded-full font-semibold text-sm sm:text-base transition">
                     Buat Pesanan
                 </button>
-
             </form>
         </div>
 
         {{-- RINGKASAN PESANAN --}}
-        <div class="bg-[#fdf8f6] rounded-2xl p-6 h-fit">
+        <div class="bg-[#fdf8f6] border border-[#f1e6e2] rounded-2xl p-4 sm:p-6 h-fit md:sticky md:top-28">
 
-            <h2 class="text-xl font-semibold text-[#493735] mb-6">
-                Ringkasan Pesanan
-            </h2>
+            <div class="flex items-center justify-between gap-3 mb-4 sm:mb-6">
+                <h2 class="text-lg sm:text-xl font-semibold text-[#493735]">
+                    Ringkasan Pesanan
+                </h2>
 
-            @php
-                $subtotal = 0;
-            @endphp
+                <span class="text-xs text-[#b77e80] bg-white px-3 py-1.5 rounded-full">
+                    {{ count($cartItems) }} produk
+                </span>
+            </div>
 
-            @foreach ($cart as $productId => $item)
+            @forelse($cartItems as $item)
 
-                @php
-                    $product = $products->get($productId);
+                <div class="flex justify-between items-start gap-3 py-3 sm:py-4 border-b border-[#eadbd7]">
 
-                    if (!$product) {
-                        continue;
-                    }
-
-                    $quantity = (int) $item['quantity'];
-                    $lineTotal = $product->price * $quantity;
-                    $subtotal += $lineTotal;
-                @endphp
-
-                <div class="flex justify-between gap-4 py-4 border-b border-[#eadbd7]">
-
-                    <div>
-                        <p class="font-medium text-[#493735]">
-                            {{ $product->name }}
+                    <div class="min-w-0">
+                        <p class="font-medium text-sm sm:text-base text-[#493735] break-words">
+                            {{ $item['product']->name }}
                         </p>
-                        <p class="text-sm text-gray-500">
-                            {{ $quantity }} x Rp{{ number_format($product->price, 0, ',', '.') }}
+
+                        <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                            {{ $item['quantity'] }} x
+                            Rp{{ number_format($item['price'], 0, ',', '.') }}
+                        </p>
+
+                        @if($item['discount'] > 0)
+                            <p class="text-xs text-green-600 mt-1">
+                                Diskon: Rp{{ number_format($item['discount'], 0, ',', '.') }}
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="text-right flex-shrink-0">
+                        <p class="font-semibold text-sm sm:text-base text-[#493735] whitespace-nowrap">
+                            Rp{{ number_format($item['line_total'], 0, ',', '.') }}
                         </p>
                     </div>
 
-                    <p class="font-semibold text-[#493735] whitespace-nowrap">
-                        Rp{{ number_format($lineTotal, 0, ',', '.') }}
-                    </p>
-
                 </div>
 
-            @endforeach
+            @empty
 
-            <div class="flex justify-between mt-6 text-lg font-bold text-[#493735]">
-                <span>Subtotal</span>
-                <span>Rp{{ number_format($subtotal, 0, ',', '.') }}</span>
+                <p class="text-gray-500 text-sm">
+                    Keranjang belanja kosong.
+                </p>
+
+            @endforelse
+
+            {{-- PERHITUNGAN --}}
+            <div class="space-y-3 sm:space-y-4 mt-5 sm:mt-6">
+
+                <div class="flex justify-between text-sm gap-3">
+                    <span class="text-gray-500">Subtotal</span>
+                    <span class="font-medium text-right">
+                        Rp{{ number_format($subtotal, 0, ',', '.') }}
+                    </span>
+                </div>
+
+                <div class="flex justify-between text-sm gap-3">
+                    <span class="text-gray-500">Diskon Produk</span>
+                    <span class="text-green-600 text-right">
+                        - Rp{{ number_format($productDiscountTotal, 0, ',', '.') }}
+                    </span>
+                </div>
+
+                <div class="flex justify-between text-sm gap-3">
+                    <span class="text-gray-500">Diskon Keranjang</span>
+                    <span class="text-green-600 text-right">
+                        - Rp{{ number_format($cartDiscountTotal, 0, ',', '.') }}
+                    </span>
+                </div>
+
+                <div class="border-t border-[#eadbd7] pt-4 sm:pt-5 flex justify-between items-start gap-3 text-base sm:text-lg font-bold text-[#493735]">
+                    <span>Total Belanja</span>
+
+                    <span class="text-[#b77e80] text-right whitespace-nowrap">
+                        Rp{{ number_format($grandTotal, 0, ',', '.') }}
+                    </span>
+                </div>
+
             </div>
 
-            <p class="text-xs text-gray-500 mt-4">
-                Diskon produk dan diskon keranjang akan dihitung otomatis saat pesanan diproses.
-            </p>
+            <a href="{{ route('cart.index') }}"
+                class="block text-center mt-5 sm:mt-6 text-sm text-[#b77e80] hover:text-[#a86f75] py-2">
+                <i class="fa-solid fa-arrow-left mr-2"></i>
+                Kembali ke Keranjang
+            </a>
 
         </div>
 

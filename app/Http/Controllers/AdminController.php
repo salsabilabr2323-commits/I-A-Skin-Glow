@@ -17,12 +17,20 @@ class AdminController extends Controller
 
         $totalOrders = Order::count();
 
-        $pendingOrders = Order::where('status', 'pending')->count();
+        $pendingOrders = Order::where('status', 'pending')
+            ->where('payment_status', 'pending')
+            ->count();
 
-        $totalRevenue = Order::whereIn('status', [
-            'confirmed',
-            'completed'
-        ])->sum('grand_total');
+        // Pendapatan tidak memasukkan pesanan yang sedang atau sudah direfund.
+        // refund_status NULL tetap dihitung selama pembayaran berstatus paid.
+        $totalRevenue = Order::where('payment_status', 'paid')
+            ->where(function ($query) {
+                $query->whereNull('refund_status')
+                    ->orWhereNotIn('refund_status', ['processing', 'refunded']);
+            })
+            ->sum('grand_total');
+
+        $refundOrders = Order::where('refund_status', 'processing')->count();
 
         $latestOrders = Order::latest()
             ->take(5)
@@ -36,6 +44,7 @@ class AdminController extends Controller
             'totalOrders',
             'pendingOrders',
             'totalRevenue',
+            'refundOrders',
             'latestOrders',
             'totalDiscounts'
         ));

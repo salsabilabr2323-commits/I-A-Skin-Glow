@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard Admin - Lumière Skincare')
+@section('title', 'Dashboard Admin - I & A Skin Glow')
 
 @section('content')
 
@@ -18,7 +18,7 @@
             </h1>
 
             <p class="text-gray-500 mt-2">
-                Selamat datang di panel pengelolaan Lumière Skincare.
+                Selamat datang di panel pengelolaan  I & A Skin Glow.
             </p>
         </div>
 
@@ -29,7 +29,7 @@
 
     </div>
 
-    <!-- STATISTIK -->
+    {{-- STATISTIK --}}
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
         <div class="bg-white border border-rose-100 rounded-2xl p-6">
@@ -63,7 +63,17 @@
             <h2 class="text-2xl font-bold mt-3 text-rose-500">
                 Rp{{ number_format($totalRevenue, 0, ',', '.') }}
             </h2>
-            <p class="text-xs text-gray-400 mt-2">Pesanan terkonfirmasi dan selesai</p>
+            <p class="text-xs text-gray-400 mt-2">
+                Tidak termasuk pesanan yang sedang atau sudah direfund
+            </p>
+        </div>
+
+        <div class="bg-white border border-rose-100 rounded-2xl p-6">
+            <p class="text-gray-500 text-sm">Refund Diproses</p>
+            <h2 class="text-3xl font-bold mt-3 text-amber-600">
+                {{ $refundOrders }}
+            </h2>
+            <p class="text-xs text-gray-400 mt-2">Menunggu konfirmasi refund</p>
         </div>
 
         <div class="bg-white border border-rose-100 rounded-2xl p-6">
@@ -74,7 +84,7 @@
 
     </div>
 
-    <!-- MENU ADMIN -->
+    {{-- MENU ADMIN --}}
     <div class="mt-12">
 
         <h2 class="heading-font text-2xl mb-6">
@@ -111,7 +121,7 @@
 
     </div>
 
-    <!-- PESANAN TERBARU -->
+    {{-- PESANAN TERBARU --}}
     <div class="mt-12">
 
         <h2 class="heading-font text-2xl mb-6">
@@ -151,9 +161,19 @@
                         </td>
 
                         <td class="p-4">
-                            <span class="bg-orange-50 text-orange-500 px-3 py-1 rounded-full text-xs">
-                                {{ ucfirst($order->status) }}
-                            </span>
+                            @if($order->refund_status === 'processing')
+                                <span class="bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-xs whitespace-nowrap">
+                                    Refund Sedang Diproses
+                                </span>
+                            @elseif($order->refund_status === 'refunded')
+                                <span class="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-xs whitespace-nowrap">
+                                    Refund Berhasil
+                                </span>
+                            @else
+                                <span class="bg-orange-50 text-orange-500 px-3 py-1 rounded-full text-xs">
+                                    {{ ucfirst($order->status) }}
+                                </span>
+                            @endif
                         </td>
 
                         <td class="p-4 text-gray-500">

@@ -1,12 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Admin | Lumière Skincare</title>
+    <title>Login Admin | I & A Skin Glow</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+        rel="stylesheet">
 
     <style>
         body {
@@ -25,11 +27,11 @@
 
         <div class="text-center mb-8">
             <h1 class="heading text-4xl text-[#b87982]">
-                Lumière
+                I & A 
             </h1>
 
             <p class="text-xs tracking-[5px] text-gray-400 mt-2">
-                SKINCARE
+                Skin Glow
             </p>
 
             <div class="w-12 h-1 bg-[#e9bdc2] mx-auto rounded-full mt-6"></div>
@@ -57,14 +59,8 @@
                     Email
                 </label>
 
-                <input
-                    type="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    placeholder="Masukkan email admin"
-                    required
-                    class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d9a6ad]"
-                >
+                <input type="email" name="email" value="{{ old('email') }}" placeholder="Masukkan email admin" required
+                    class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d9a6ad]">
             </div>
 
             <div class="mb-6">
@@ -72,19 +68,12 @@
                     Password
                 </label>
 
-                <input
-                    type="password"
-                    name="password"
-                    placeholder="Masukkan password"
-                    required
-                    class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d9a6ad]"
-                >
+                <input type="password" name="password" placeholder="Masukkan password" required
+                    class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#d9a6ad]">
             </div>
 
-            <button
-                type="submit"
-                class="w-full bg-[#c58c94] hover:bg-[#ae747d] text-white py-3 rounded-xl font-semibold transition duration-300"
-            >
+            <button type="submit"
+                class="w-full bg-[#c58c94] hover:bg-[#ae747d] text-white py-3 rounded-xl font-semibold transition duration-300">
                 Masuk sebagai Admin
             </button>
         </form>
@@ -98,4 +87,5 @@
     </div>
 
 </body>
+
 </html>

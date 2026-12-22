@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kategori Produk - Lumière')
+@section('title', 'Kategori Produk - I & A Skin Glow')
 
 @section('content')
 <section class="max-w-7xl mx-auto px-6 py-12">

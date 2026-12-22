@@ -12,29 +12,39 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        // BANNER AKTIF
-        $banners = Banner::where('is_active', true)
-            ->where(function ($query) {
-                $query->whereNull('start_at')
-                    ->orWhere('start_at', '<=', now());
-            })
-            ->where(function ($query) {
-                $query->whereNull('end_at')
-                    ->orWhere('end_at', '>=', now());
-            })
-            ->orderBy('sort_order')
-            ->latest()
-            ->get();
+        // BANNER AKTIF UNTUK BERANDA
+        $banners = $this->activeBanners();
 
-        // PRODUK
+        // BERANDA HANYA MENAMPILKAN 6 PRODUK PILIHAN
         $products = Product::with(['category', 'discount'])
             ->where('is_active', true)
             ->where('stock', '>', 0)
-            ->when($request->category, function ($query, $category) {
-                $query->whereHas('category', function ($q) use ($category) {
-                    $q->where('slug', $category);
-                });
-            })
+            ->latest()
+            ->simplePaginate(8);
+
+        $categories = Category::where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        $cartDiscounts = $this->activeCartDiscounts();
+
+        $isShop = false;
+
+        return view('products.index', compact(
+            'banners',
+            'products',
+            'categories',
+            'cartDiscounts',
+            'isShop'
+        ));
+    }
+
+    public function shop(Request $request)
+    {
+        // HALAMAN SHOP MENAMPILKAN SELURUH PRODUK AKTIF
+        $products = Product::with(['category', 'discount'])
+            ->where('is_active', true)
+            ->where('stock', '>', 0)
             ->when($request->search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%");
             })
@@ -42,31 +52,20 @@ class ProductController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        // KATEGORI
+        $banners = collect();
         $categories = Category::where('is_active', true)
             ->orderBy('name')
             ->get();
+        $cartDiscounts = collect();
 
-        // DISKON KERANJANG AKTIF
-        $cartDiscounts = Discount::where('scope', 'cart')
-            ->where('is_active', true)
-            ->where(function ($query) {
-                $query->whereNull('start_date')
-                    ->orWhereDate('start_date', '<=', today());
-            })
-            ->where(function ($query) {
-                $query->whereNull('end_date')
-                    ->orWhereDate('end_date', '>=', today());
-            })
-            ->orderByDesc('value')
-            ->get();
-
+        $isShop = true;
 
         return view('products.index', compact(
             'banners',
             'products',
             'categories',
-            'cartDiscounts'
+            'cartDiscounts',
+            'isShop'
         ));
     }
 
@@ -78,5 +77,37 @@ class ProductController extends Controller
             ->firstOrFail();
 
         return view('products.show', compact('product'));
+    }
+
+    private function activeBanners()
+    {
+        return Banner::where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('start_at')
+                    ->orWhere('start_at', '<=', now());
+            })
+            ->where(function ($query) {
+                $query->whereNull('end_at')
+                    ->orWhere('end_at', '>=', now());
+            })
+            ->orderBy('sort_order')
+            ->latest()
+            ->get();
+    }
+
+    private function activeCartDiscounts()
+    {
+        return Discount::where('scope', 'cart')
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('start_date')
+                    ->orWhereDate('start_date', '<=', today());
+            })
+            ->where(function ($query) {
+                $query->whereNull('end_date')
+                    ->orWhereDate('end_date', '>=', today());
+            })
+            ->orderByDesc('value')
+            ->get();
     }
 }
